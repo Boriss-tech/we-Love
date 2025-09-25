@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>We Love Your Pet - Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <h1>We Love Your Pet -  Manager</h1>
+
+        <!-- Login Section -->
+        <section id="login-section">
+            <h2>Bienvenido</h2>
+            <form id="login-form">
+                <input type="text" id="username" placeholder="Usuario" required>
+                <input type="password" id="password" placeholder="Contraseña" required>
+                <button type="submit">Ingresar!</button>
+            </form>
+        </section>
+
+        <!-- Main Dashboard (Hidden by default) -->
+        <section id="dashboard" class="hidden">
+            <h2>Dashboard</h2>
+
+            <!-- Seccion Recepcionista -->
+            <div id="recepcionista-section" class="content-section hidden">
+                <h3>Receptionist Panel</h3>
+                <h4>Clients</h4>
+                <ul id="client-list"></ul>
+                <!-- Add forms for creating clients and pets -->
+            </div>
+
+            <!-- Seccion Especialista -->
+            <div id="especialista-section" class="content-section hidden">
+                <h3>Specialist Panel</h3>
+                <!-- Add forms for clinical histories, consultations -->
+            </div>
+
+            <!-- Seccion Laboratorista -->
+            <div id="laboratorista-section" class="content-section hidden">
+                <h3>Lab Panel</h3>
+                <!-- Add view for exam orders and form to upload results -->
+            </div>
+
+            <!-- Seccion Directivo -->
+            <div id="directivo-section" class="content-section hidden">
+                <h3>Director Panel</h3>
+                <!-- Add views for reports and global data -->
+            </div>
+        </section>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

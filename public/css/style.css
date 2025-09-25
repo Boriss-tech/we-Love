@@ -1,0 +1,76 @@
+
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background-image: url('../images/fondo.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    min-height: 95vh;
+}
+
+h1 {
+    color: #333;
+    margin-left: 30px;
+}
+
+h2 {
+    margin-left: 170px;
+}
+
+#app {
+    max-width: 500px;
+    margin: 70px;
+    background: #f5f5f5;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 10px 10px 10px rgba(0,0,0,0.1);
+}
+
+#login-section, .content-section {
+    margin-bottom: 20px;
+}
+
+input[type="text"], input[type="password"], input[type="date"], select {
+    width: calc(100% - 22px);
+    padding: 10px;
+    margin-bottom: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+button {
+    padding: 10px 30px;
+    background-color: #e96236;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-left: 200px;
+    margin-top: 20px;
+}
+
+button:hover {
+    background-color: #c35532;
+}
+
+.hidden {
+    display: none;
+}
+
+#dashboard > div {
+    margin-bottom: 30px;
+}
+
+ul {
+    list-style-type: none;
+    padding: 0;
+}
+
+li {
+    background: #eee;
+    padding: 8px;
+    margin-bottom: 5px;
+    border-radius: 3px;
+}
