@@ -101,6 +101,25 @@ router.get('/clientes', authMiddleware, authorize(['recepcionista', 'especialist
     }
 });
 
+router.get('/clientes/:cedula', authMiddleware, authorize(['recepcionista', 'especialista', 'directivo']), async (req, res) => {
+    const { cedula } = req.params;
+    console.log(`Buscando cliente con cédula: '${cedula}'`); // Log para debugging
+    try {
+        const cliente = await clientes.findByCedula(cedula);
+        if (!cliente) {
+            return res.status(404).json({ message: 'Cliente no encontrado con esa cédula.' });
+        }
+
+        const listaMascotas = await mascotas.findByClienteId(cliente.id);
+        cliente.mascotas = listaMascotas; // Add pets to the client object
+
+        res.json(cliente);
+    } catch (error) {
+        console.error('Error fetching client by cedula:', error);
+        res.status(500).json({ message: 'Error interno del servidor.' });
+    }
+});
+
 
 // --- Pet Management ---
 router.post('/mascotas', authMiddleware, authorize(['recepcionista']), async (req, res) => {
@@ -302,5 +321,8 @@ router.put('/ordenes-examen/:orden_id/resultados', authMiddleware, authorize(['l
     }
 });
 
+router.get('/test', (req, res) => {
+    res.json({ message: 'Test route is working!' });
+});
 
 module.exports = router;

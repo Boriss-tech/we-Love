@@ -8,49 +8,121 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <div id="app">
-        <h1>We Love Your Pet -  Manager</h1>
+    <div class="main-container">
+        <div id="app">
+            <h1>We Love Your Pet -  Manager</h1>
 
-        <!-- Login Section -->
-        <section id="login-section">
-            <h2>Bienvenido</h2>
-            <form id="login-form">
-                <input type="text" id="username" placeholder="Usuario" required>
-                <input type="password" id="password" placeholder="Contraseña" required>
-                <button type="submit">Ingresar!</button>
+            <!-- Login Section -->
+            <section id="login-section">
+                <h2>Bienvenido</h2>
+                <form id="login-form">
+                    <input type="text" id="username" placeholder="Usuario" required>
+                    <input type="password" id="password" placeholder="Contraseña" required>
+                    <button type="submit">Ingresar!</button>
+                </form>
+            </section>
+
+            <!-- Main Dashboard (Hidden by default) -->
+            <section id="dashboard" class="hidden">
+                <h2>Menu Principal</h2>
+
+                <!-- Seccion Recepcionista -->
+                <div id="recepcionista-section" class="content-section hidden">
+                    <nav class="recepcionista-nav">
+                        <a href="#" id="nav-clientes">Clientes</a>
+                        <a href="#" id="nav-mascotas">Mascotas</a>
+                        <a href="#" id="nav-nuevo-cliente">Nuevo Cliente</a>
+                    </nav>
+
+                    <div class="recepcionista-main-content">
+                        <div class="recepcionista-left-panel">
+                            <!-- Vista de Búsqueda de Clientes -->
+                            <div id="clientes-view">
+                                <h4>Buscar Cliente por Cédula</h4>
+                                <form id="client-search-form">
+                                    <input type="text" id="client-cedula-search" placeholder="Ingrese la cédula del cliente" required>
+                                    <button type="submit" class="small-button">Buscar</button>
+                                </form>
+                                <div id="client-search-result" class="hidden">
+                                    <!-- El resultado de la búsqueda aparecerá aquí -->
+                                </div>
+                            </div>
+
+                            <!-- Vista de Mascotas (placeholder) -->
+                            <div id="mascotas-view" class="hidden">
+                                <h4>Gestión de Mascotas</h4>
+                                <p>Esta sección permitirá administrar las mascotas.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seccion Especialista -->
+                <div id="especialista-section" class="content-section hidden">
+                    <h3>Panel Veterinario</h3>
+                    <!-- Add forms for clinical histories, consultations -->
+                </div>
+
+                <!-- Seccion Laboratorista -->
+                <div id="laboratorista-section" class="content-section hidden">
+                    <h3>Panel de Laboratorio</h3>
+                    <!-- Add view for exam orders and form to upload results -->
+                </div>
+
+                <!-- Seccion Directivo -->
+                <div id="directivo-section" class="content-section hidden">
+                    <h3>Direccion General</h3>
+                    <!-- Add views for reports and global data -->
+                </div>
+            </section>
+        </div>
+
+        <!-- Panel de Nuevo Cliente (Ventana Derecha) -->
+        <div id="nuevo-cliente-panel" class="right-panel hidden">
+            <h4>Registrar Nuevo Cliente</h4>
+            <form id="new-client-form">
+                <input type="text" id="new-client-nombre" placeholder="Nombre" required>
+                <input type="text" id="new-client-apellido" placeholder="Apellido" required>
+                <input type="text" id="new-client-telefono" placeholder="Teléfono">
+                <input type="email" id="new-client-email" placeholder="Email">
+                <input type="text" id="new-client-direccion" placeholder="Dirección">
+                <input type="text" id="new-client-cedula" placeholder="Cédula" required>
+                <button type="submit" class="full-width-button">Guardar Nuevo Cliente</button>
             </form>
-        </section>
+        </div>
+    </div>
 
-        <!-- Main Dashboard (Hidden by default) -->
-        <section id="dashboard" class="hidden">
-            <h2>Dashboard</h2>
+    <!-- Modal para detalles del cliente (sigue fuera para superponerse a todo) -->
+    <div id="client-details-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h3>Detalles del Cliente</h3>
+            <div id="modal-client-info"></div>
+        </div>
+    </div>
 
-            <!-- Seccion Recepcionista -->
-            <div id="recepcionista-section" class="content-section hidden">
-                <h3>Receptionist Panel</h3>
-                <h4>Clients</h4>
-                <ul id="client-list"></ul>
-                <!-- Add forms for creating clients and pets -->
-            </div>
-
-            <!-- Seccion Especialista -->
-            <div id="especialista-section" class="content-section hidden">
-                <h3>Specialist Panel</h3>
-                <!-- Add forms for clinical histories, consultations -->
-            </div>
-
-            <!-- Seccion Laboratorista -->
-            <div id="laboratorista-section" class="content-section hidden">
-                <h3>Lab Panel</h3>
-                <!-- Add view for exam orders and form to upload results -->
-            </div>
-
-            <!-- Seccion Directivo -->
-            <div id="directivo-section" class="content-section hidden">
-                <h3>Director Panel</h3>
-                <!-- Add views for reports and global data -->
-            </div>
-        </section>
+    <!-- Modal para nueva mascota -->
+    <div id="new-pet-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h3>Agregar Mascota</h3>
+            <p>Añadir mascota para el cliente recién creado.</p>
+            <form id="new-pet-form">
+                <input type="hidden" id="new-pet-cliente-id">
+                <input type="text" id="new-pet-nombre" placeholder="Nombre de la mascota" required>
+                <input type="text" id="new-pet-especie" placeholder="Especie (ej. Canino, Felino)" required>
+                <input type="text" id="new-pet-raza" placeholder="Raza">
+                <input type="number" id="new-pet-edad" placeholder="Edad (años)">
+                <input type="number" id="new-pet-peso" placeholder="Peso (kg)" step="0.1">
+                <select id="new-pet-genero" required>
+                    <option value="" disabled selected>Seleccione el género</option>
+                    <option value="Macho">Macho</option>
+                    <option value="Hembra">Hembra</option>
+                </select>
+                <input type="text" id="new-pet-color" placeholder="Color">
+                <button type="submit" class="full-width-button">Guardar Mascota</button>
+            </form>
+        </div>
     </div>
 
     <script src="js/app.js"></script>

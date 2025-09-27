@@ -58,6 +58,12 @@ const clientes = {
     const query = 'SELECT * FROM clientes WHERE id = ?';
     const rows = await executeQuery(query, [id]);
     return rows[0] || null;
+  },
+  
+  findByCedula: async (cedula) => {
+    const query = 'SELECT * FROM clientes WHERE cedula = ?';
+    const rows = await executeQuery(query, [cedula]);
+    return rows[0] || null;
   }
 };
 
@@ -83,6 +89,11 @@ const mascotas = {
     const query = 'SELECT * FROM mascotas WHERE id = ?';
     const rows = await executeQuery(query, [id]);
     return rows[0] || null;
+  },
+
+  findByClienteId: async (clienteId) => {
+    const query = 'SELECT * FROM mascotas WHERE clienteId = ? ORDER BY nombre';
+    return await executeQuery(query, [clienteId]);
   }
 };
 
