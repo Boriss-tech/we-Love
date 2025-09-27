@@ -1,130 +1,166 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>We Love Your Pet - Management System</title>
+    <title>We Love - Sistema de Gestión Veterinaria</title>
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet" />
+    <!-- MDB -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.3.2/mdb.min.css" rel="stylesheet" />
+    <!-- DataTables -->
+    <link rel="stylesheet" href="css/lib/datatables/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="css/lib/datatables/responsive.bootstrap5.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+    <link href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css" rel="stylesheet" />
+    
+    <!-- Toastr -->
+    <link rel="stylesheet" href="css/lib/toastr/toastr.min.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+    
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <div class="main-container">
-        <div id="app">
-            <h1>We Love Your Pet -  Manager</h1>
+    <div id="app"></div>
 
-            <!-- Login Section -->
-            <section id="login-section">
-                <h2>Bienvenido</h2>
-                <form id="login-form">
-                    <input type="text" id="username" placeholder="Usuario" required>
-                    <input type="password" id="password" placeholder="Contraseña" required>
-                    <button type="submit">Ingresar!</button>
-                </form>
-            </section>
-
-            <!-- Main Dashboard (Hidden by default) -->
-            <section id="dashboard" class="hidden">
-                <h2>Menu Principal</h2>
-
-                <!-- Seccion Recepcionista -->
-                <div id="recepcionista-section" class="content-section hidden">
-                    <nav class="recepcionista-nav">
-                        <a href="#" id="nav-clientes">Clientes</a>
-                        <a href="#" id="nav-mascotas">Mascotas</a>
-                        <a href="#" id="nav-nuevo-cliente">Nuevo Cliente</a>
-                    </nav>
-
-                    <div class="recepcionista-main-content">
-                        <div class="recepcionista-left-panel">
-                            <!-- Vista de Búsqueda de Clientes -->
-                            <div id="clientes-view">
-                                <h4>Buscar Cliente por Cédula</h4>
-                                <form id="client-search-form">
-                                    <input type="text" id="client-cedula-search" placeholder="Ingrese la cédula del cliente" required>
-                                    <button type="submit" class="small-button">Buscar</button>
-                                </form>
-                                <div id="client-search-result" class="hidden">
-                                    <!-- El resultado de la búsqueda aparecerá aquí -->
-                                </div>
-                            </div>
-
-                            <!-- Vista de Mascotas (placeholder) -->
-                            <div id="mascotas-view" class="hidden">
-                                <h4>Gestión de Mascotas</h4>
-                                <p>Esta sección permitirá administrar las mascotas.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Seccion Especialista -->
-                <div id="especialista-section" class="content-section hidden">
-                    <h3>Panel Veterinario</h3>
-                    <!-- Add forms for clinical histories, consultations -->
-                </div>
-
-                <!-- Seccion Laboratorista -->
-                <div id="laboratorista-section" class="content-section hidden">
-                    <h3>Panel de Laboratorio</h3>
-                    <!-- Add view for exam orders and form to upload results -->
-                </div>
-
-                <!-- Seccion Directivo -->
-                <div id="directivo-section" class="content-section hidden">
-                    <h3>Direccion General</h3>
-                    <!-- Add views for reports and global data -->
-                </div>
-            </section>
-        </div>
-
-        <!-- Panel de Nuevo Cliente (Ventana Derecha) -->
-        <div id="nuevo-cliente-panel" class="right-panel hidden">
-            <h4>Registrar Nuevo Cliente</h4>
-            <form id="new-client-form">
-                <input type="text" id="new-client-nombre" placeholder="Nombre" required>
-                <input type="text" id="new-client-apellido" placeholder="Apellido" required>
-                <input type="text" id="new-client-telefono" placeholder="Teléfono">
-                <input type="email" id="new-client-email" placeholder="Email">
-                <input type="text" id="new-client-direccion" placeholder="Dirección">
-                <input type="text" id="new-client-cedula" placeholder="Cédula" required>
-                <button type="submit" class="full-width-button">Guardar Nuevo Cliente</button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal para detalles del cliente (sigue fuera para superponerse a todo) -->
-    <div id="client-details-modal" class="modal hidden">
-        <div class="modal-content">
-            <span class="close-button">&times;</span>
-            <h3>Detalles del Cliente</h3>
-            <div id="modal-client-info"></div>
-        </div>
-    </div>
-
-    <!-- Modal para nueva mascota -->
-    <div id="new-pet-modal" class="modal hidden">
-        <div class="modal-content">
-            <span class="close-button">&times;</span>
-            <h3>Agregar Mascota</h3>
-            <p>Añadir mascota para el cliente recién creado.</p>
-            <form id="new-pet-form">
-                <input type="hidden" id="new-pet-cliente-id">
-                <input type="text" id="new-pet-nombre" placeholder="Nombre de la mascota" required>
-                <input type="text" id="new-pet-especie" placeholder="Especie (ej. Canino, Felino)" required>
-                <input type="text" id="new-pet-raza" placeholder="Raza">
-                <input type="number" id="new-pet-edad" placeholder="Edad (años)">
-                <input type="number" id="new-pet-peso" placeholder="Peso (kg)" step="0.1">
-                <select id="new-pet-genero" required>
-                    <option value="" disabled selected>Seleccione el género</option>
-                    <option value="Macho">Macho</option>
-                    <option value="Hembra">Hembra</option>
-                </select>
-                <input type="text" id="new-pet-color" placeholder="Color">
-                <button type="submit" class="full-width-button">Guardar Mascota</button>
-            </form>
-        </div>
-    </div>
-
+    <!-- Services -->
+    <script src="js/services/apiService.js"></script>
+    <script src="js/services/authService.js"></script>
+    <script src="js/services/notificationService.js"></script>
+    
+    <!-- Views -->
+    <script src="js/views/LoginView.js"></script>
+    <script src="js/views/LayoutView.js"></script>
+    <script src="js/views/RecepcionistaView.js"></script>
+    <script src="js/views/EspecialistaView.js"></script>
+    <script src="js/views/LaboratoristaView.js"></script>
+    <script src="js/views/DirectivoView.js"></script>
+    <script src="js/views/GestionUsuariosView.js"></script>
+    <script src="js/views/GestionRolesView.js"></script>
+    <script src="js/views/MascotasView.js"></script>
+    
+    <!-- Controllers -->
+    <script src="js/controllers/authController.js"></script>
+    <script src="js/controllers/navController.js"></script>
+    <script src="js/controllers/RecepcionistaController.js"></script>
+    <script src="js/controllers/EspecialistaController.js"></script>
+    <script src="js/controllers/LaboratoristaController.js"></script>
+    <script src="js/controllers/DirectivoController.js"></script>
+    <script src="js/controllers/GestionUsuariosController.js"></script>
+    <script src="js/controllers/GestionRolesController.js"></script>
+    <script src="js/controllers/MascotasController.js"></script>
+    
+    <!-- MDB -->
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.3.2/mdb.umd.min.js"></script>
+    
+    <!-- jQuery (necesario para DataTables) -->
+    <script src="js/lib/jquery.min.js"></script>
+    
+    <!-- jQuery CDN Fallback -->
+    <script>
+    if (typeof $ === 'undefined') {
+        console.log('Cargando jQuery desde CDN como fallback...');
+        document.write('<script src="https://code.jquery.com/jquery-3.7.1.min.js"><\/script>');
+    }
+    </script>
+    
+    <!-- DataTables -->
+    <script src="js/lib/datatables/dataTables.min.js"></script>
+    <script src="js/lib/datatables/dataTables.bootstrap5.min.js"></script>
+    <script src="js/lib/datatables/dataTables.responsive.min.js"></script>
+    <script src="js/lib/datatables/responsive.bootstrap5.min.js"></script>
+    
+    <!-- DataTables CDN Fallback -->
+    <script>
+    if (typeof DataTable === 'undefined' && typeof $ !== 'undefined') {
+        console.log('Cargando DataTables desde CDN como fallback...');
+        document.write('<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"><\/script>');
+        document.write('<script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"><\/script>');
+        document.write('<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"><\/script>');
+        document.write('<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"><\/script>');
+    }
+    </script>
+    
+    <!-- Toastr -->
+    <script src="js/lib/toastr/toastr.min.js"></script>
+    
+    <!-- Toastr CDN Fallback -->
+    <script>
+    if (typeof toastr === 'undefined') {
+        console.log('Cargando Toastr desde CDN como fallback...');
+        document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"><\/script>');
+    }
+    </script>
+    
+    <!-- Debug script para verificar carga de librerías -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(function() {
+            console.log('=== DEBUG DE LIBRERÍAS ===');
+            
+            // Verificar jQuery
+            if (typeof $ === 'undefined') {
+                console.error('❌ jQuery no se ha cargado');
+            } else {
+                console.log('✅ jQuery cargado - versión:', $.fn.jquery);
+            }
+            
+            // Verificar DataTables
+            if (typeof DataTable === 'undefined' && (typeof $ === 'undefined' || typeof $.fn.dataTable === 'undefined')) {
+                console.error('❌ DataTables no se ha cargado');
+            } else {
+                console.log('✅ DataTables disponible');
+                if (typeof $ !== 'undefined' && $.fn.dataTable) {
+                    console.log('✅ DataTables jQuery plugin disponible');
+                }
+            }
+            
+            // Verificar MDB
+            if (typeof mdb === 'undefined') {
+                console.error('❌ MDB no se ha cargado');
+            } else {
+                console.log('✅ MDB cargado');
+            }
+            
+            // Verificar Toastr
+            if (typeof toastr === 'undefined') {
+                console.error('❌ Toastr no se ha cargado');
+            } else {
+                console.log('✅ Toastr cargado');
+            }
+            
+            // Verificar NotificationService
+            if (typeof notificationService === 'undefined') {
+                console.error('❌ NotificationService no se ha cargado');
+            } else {
+                console.log('✅ NotificationService cargado');
+            }
+            
+            console.log('=== FIN DEBUG ===');
+            
+            // Test directo del formulario de login después de 2 segundos
+            setTimeout(() => {
+                const loginForm = document.getElementById('login-form');
+                if (loginForm) {
+                    console.log('📝 Formulario de login encontrado');
+                    console.log('Action:', loginForm.action);
+                    console.log('Method:', loginForm.method);
+                    
+                    // Agregar listener directo para debug
+                    const existingListeners = loginForm.cloneNode(true);
+                    console.log('Event listeners en formulario:', loginForm.getEventListeners ? loginForm.getEventListeners() : 'No disponible');
+                } else {
+                    console.log('❌ Formulario de login NO encontrado');
+                }
+            }, 2000);
+        }, 1000);
+    });
+    </script>
+    
+    <!-- Main App -->
     <script src="js/app.js"></script>
 </body>
 </html>
