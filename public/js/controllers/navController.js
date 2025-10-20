@@ -94,14 +94,14 @@ class NavController {
                 mascotasController.init();
                 break;
             case 'historias':
-                const especialistaView = new EspecialistaView();
-                const especialistaController = new EspecialistaController(especialistaView, apiService);
-                especialistaController.init();
+                const historiasClinicasView = new HistoriasClinicasView();
+                const historiasClinicasController = new HistoriasClinicasController(historiasClinicasView, apiService);
+                historiasClinicasController.init();
                 break;
             case 'examenes':
-                const laboratoristaView = new LaboratoristaView();
-                const laboratoristaController = new LaboratoristaController(laboratoristaView, apiService);
-                laboratoristaController.init();
+                const ordenesExamenView = new OrdenesExamenView();
+                const ordenesExamenController = new OrdenesExamenController(ordenesExamenView, apiService);
+                ordenesExamenController.init();
                 break;
             case 'reportes':
                 const directivoView = new DirectivoView();

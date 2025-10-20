@@ -11,7 +11,7 @@ class GestionUsuariosController {
         try {
             this.allRoles = await this.api.get('/api/roles');
             this.container.innerHTML = this.view.render(this.allRoles);
-            this.editModal = new mdb.Modal(document.getElementById('edit-user-modal'));
+            this.userModal = new mdb.Modal(document.getElementById('user-modal'));
             this.attachEventListeners();
             this.loadUsers();
         } catch (error) {
@@ -20,34 +20,33 @@ class GestionUsuariosController {
     }
 
     attachEventListeners() {
-        document.getElementById('new-user-form').addEventListener('submit', this.handleCreateUser.bind(this));
+        // Botón para añadir nuevo usuario
+        document.getElementById('add-new-user-btn').addEventListener('click', this.openCreateModal.bind(this));
         
-        document.getElementById('edit-user-form').addEventListener('submit', this.handleUpdateUser.bind(this));
+        // Formulario del modal
+        document.getElementById('user-form').addEventListener('submit', this.handleSubmitUser.bind(this));
     }
 
-    async handleCreateUser(e) {
-        e.preventDefault();
-        const username = document.getElementById('new-username').value;
-        const nombre = document.getElementById('new-nombre').value;
-        const apellido = document.getElementById('new-apellido').value;
-        const password = document.getElementById('new-password').value;
-        const rol = document.getElementById('new-user-role').value;
-        const errorElement = document.getElementById('create-user-error');
-        errorElement.textContent = '';
-
-        if (!rol) {
-            errorElement.textContent = 'Por favor, seleccione un rol.';
-            return;
-        }
-
-        try {
-            await this.api.post('/api/usuarios', { username, nombre, apellido, password, rol });
-            alert('Usuario creado con éxito.');
-            e.target.reset();
-            this.loadUsers(); // Recargar la lista de usuarios
-        } catch (error) {
-            errorElement.textContent = error.message || 'Error al crear el usuario.';
-        }
+    openCreateModal() {
+        // Limpiar el modal
+        document.getElementById('user-form').reset();
+        document.getElementById('user-id').value = '';
+        document.getElementById('userModalLabel').textContent = 'Nuevo Usuario';
+        
+        // Mostrar campos para crear
+        document.getElementById('password-field').style.display = 'block';
+        document.getElementById('role-select-field').style.display = 'block';
+        document.getElementById('user-roles-container').style.display = 'none';
+        document.getElementById('user-password').required = true;
+        
+        this.userModal.show();
+        
+        // Initialize MDB form elements
+        setTimeout(() => {
+            document.querySelectorAll('#user-modal [data-mdb-input-init]').forEach(element => {
+                new mdb.Input(element).init();
+            });
+        }, 100);
     }
 
     async loadUsers() {
@@ -71,68 +70,94 @@ class GestionUsuariosController {
         const userListContainer = document.getElementById('user-list-container');
         userListContainer.querySelectorAll('.delete-user-btn').forEach(button => {
             button.addEventListener('click', (e) => {
-                const userId = e.target.dataset.userId;
+                const userId = e.target.closest('button').dataset.userId;
                 this.handleDeleteUser(userId);
             });
         });
 
         userListContainer.querySelectorAll('.edit-user-btn').forEach(button => {
             button.addEventListener('click', (e) => {
-                const userId = e.target.dataset.userId;
+                const userId = e.target.closest('button').dataset.userId;
                 this.openEditModal(userId);
             });
         });
     }
 
-    
     openEditModal(userId) {
         const user = this.allUsers.find(u => u.id === userId);
         if (!user) return;
 
-        document.getElementById('edit-user-id').value = user.id;
-        document.getElementById('edit-username').value = user.username;
-        document.getElementById('edit-nombre').value = user.nombre || '';
-        document.getElementById('edit-apellido').value = user.apellido || '';
+        // Configurar el modal para edición
+        document.getElementById('user-id').value = user.id;
+        document.getElementById('user-username').value = user.username;
+        document.getElementById('user-nombre').value = user.nombre || '';
+        document.getElementById('user-apellido').value = user.apellido || '';
+        document.getElementById('userModalLabel').textContent = 'Editar Usuario';
+        
+        // Ocultar campos no necesarios para edición
+        document.getElementById('password-field').style.display = 'none';
+        document.getElementById('role-select-field').style.display = 'none';
+        document.getElementById('user-roles-container').style.display = 'block';
+        document.getElementById('user-password').required = false;
 
-        const rolesContainer = document.getElementById('edit-user-roles-container');
+        const rolesContainer = document.getElementById('user-roles-container');
         const userRoles = user.roles ? user.roles.split(', ') : [];
-        rolesContainer.innerHTML = this.allRoles.map(role => `
-            <label>
-                <input type="checkbox" name="roles" value="${role.nombre}" ${userRoles.includes(role.nombre) ? 'checked' : ''}>
-                ${role.nombre.charAt(0).toUpperCase() + role.nombre.slice(1)}
-            </label>
+        rolesContainer.innerHTML = '<p class="mb-2">Roles:</p>' + this.allRoles.map(role => `
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="roles" value="${role.nombre}" id="role_${role.id}" ${userRoles.includes(role.nombre) ? 'checked' : ''}>
+                <label class="form-check-label" for="role_${role.id}">
+                    ${role.nombre.charAt(0).toUpperCase() + role.nombre.slice(1)}
+                </label>
+            </div>
         `).join('');
 
-        this.editModal.show();
+        this.userModal.show();
 
         // Initialize new MDB form elements inside the modal
-        document.querySelectorAll('#edit-user-modal [data-mdb-input-init]').forEach(element => {
-            new mdb.Input(element).init();
-        });
+        setTimeout(() => {
+            document.querySelectorAll('#user-modal [data-mdb-input-init]').forEach(element => {
+                new mdb.Input(element).init();
+            });
+        }, 100);
     }
 
-    async handleUpdateUser(e) {
+    async handleSubmitUser(e) {
         e.preventDefault();
-        const userId = document.getElementById('edit-user-id').value;
-        const username = document.getElementById('edit-username').value;
-        const nombre = document.getElementById('edit-nombre').value;
-        const apellido = document.getElementById('edit-apellido').value;
-        
-        const selectedRoles = Array.from(document.querySelectorAll('#edit-user-roles-container input:checked'))
-                                   .map(input => input.value);
-
-        if (selectedRoles.length === 0) {
-            alert('Un usuario debe tener al menos un rol.');
-            return;
-        }
+        const userId = document.getElementById('user-id').value;
+        const username = document.getElementById('user-username').value;
+        const nombre = document.getElementById('user-nombre').value;
+        const apellido = document.getElementById('user-apellido').value;
+        const password = document.getElementById('user-password').value;
+        const rol = document.getElementById('user-role').value;
 
         try {
-            await this.api.put(`/api/usuarios/${userId}`, { username, nombre, apellido, roles: selectedRoles });
-            alert('Usuario actualizado con éxito.');
-            this.editModal.hide();
+            if (userId) {
+                // Modo edición
+                const selectedRoles = Array.from(document.querySelectorAll('#user-roles-container input:checked'))
+                                           .map(input => input.value);
+
+                if (selectedRoles.length === 0) {
+                    alert('Un usuario debe tener al menos un rol.');
+                    return;
+                }
+
+                await this.api.put(`/api/usuarios/${userId}`, { username, nombre, apellido, roles: selectedRoles });
+                toastr.success('Usuario actualizado con éxito.');
+            } else {
+                // Modo crear
+                if (!rol) {
+                    alert('Por favor, seleccione un rol.');
+                    return;
+                }
+                
+                await this.api.post('/api/usuarios', { username, nombre, apellido, password, rol });
+                toastr.success('Usuario creado con éxito.');
+            }
+            
+            this.userModal.hide();
             this.loadUsers();
         } catch (error) {
-            alert(`Error al actualizar el usuario: ${error.message}`);
+            toastr.error(`Error: ${error.message}`);
         }
     }
 

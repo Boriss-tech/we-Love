@@ -50,8 +50,18 @@ const authMiddleware = async (req, res, next) => {
 
 const authorize = (roles) => {
     return (req, res, next) => {
-        const hasRole = req.user.roles.some(role => roles.includes(role));
-        if (!hasRole) {
+        // Verificar si el usuario tiene al menos uno de los roles requeridos
+        const userRoles = req.user.roles || [];
+        const hasRequiredRole = roles.some(role => userRoles.includes(role));
+        
+        console.log('=== DEBUG AUTORIZACIÓN SERVER.JS ===');
+        console.log('Roles requeridos:', roles);
+        console.log('Usuario:', req.user.username);
+        console.log('Roles del usuario:', userRoles);
+        console.log('Tiene rol requerido:', hasRequiredRole);
+        console.log('===================================');
+        
+        if (!hasRequiredRole) {
             return res.status(403).json({ message: 'Acceso denegado: No tienes el rol requerido.' });
         }
         next();
@@ -374,8 +384,8 @@ app.delete('/api/mascotas/:id', authMiddleware, authorize(['recepcionista', 'adm
     }
 });
 
-app.post('/api/historias-clinicas', authMiddleware, authorize(['especialista']), async (req, res) => {
-    const { mascotaId, motivo_consulta, diagnostico, tratamiento, observaciones } = req.body;
+app.post('/api/historias-clinicas', authMiddleware, authorize(['especialista', 'administrador']), async (req, res) => {
+    const { mascotaId, fecha, motivo_consulta, diagnostico, tratamiento, observaciones } = req.body;
     if (!mascotaId) {
         return res.status(400).json({ message: 'ID de mascota es requerido.' });
     }
@@ -385,7 +395,7 @@ app.post('/api/historias-clinicas', authMiddleware, authorize(['especialista']),
             return res.status(400).json({ message: 'Mascota no encontrada.' });
         }
         const historiaId = `hc-${generateUniqueCode()}`;
-        const historiaData = { id: historiaId, mascotaId, fecha: new Date().toISOString().split('T')[0], motivo_consulta: motivo_consulta || null, diagnostico: diagnostico || null, tratamiento: tratamiento || null, observaciones: observaciones || null, veterinarioId: req.user.id, clinicaId: req.user.clinicaId };
+        const historiaData = { id: historiaId, mascotaId, fecha: fecha || new Date().toISOString().split('T')[0], motivo_consulta: motivo_consulta || null, diagnostico: diagnostico || null, tratamiento: tratamiento || null, observaciones: observaciones || null, veterinarioId: req.user.id, clinicaId: req.user.clinicaId };
         const nuevaHistoria = await historias_clinicas.create(historiaData);
         res.status(201).json(nuevaHistoria);
     } catch (error) {
@@ -394,7 +404,7 @@ app.post('/api/historias-clinicas', authMiddleware, authorize(['especialista']),
     }
 });
 
-app.put('/api/historias-clinicas/:hc_id', authMiddleware, authorize(['especialista']), async (req, res) => {
+app.put('/api/historias-clinicas/:hc_id', authMiddleware, authorize(['especialista', 'administrador']), async (req, res) => {
     const { hc_id } = req.params;
     const { motivo_consulta, diagnostico, tratamiento, observaciones } = req.body;
     try {
@@ -423,22 +433,57 @@ app.get('/api/historias-clinicas/mascota/:mascotaId', authMiddleware, authorize(
     }
 });
 
-app.post('/api/ordenes-examen', authMiddleware, authorize(['especialista']), async (req, res) => {
-    const { mascotaId, tipoExamen, observaciones } = req.body;
-    if (!mascotaId || !tipoExamen) {
-        return res.status(400).json({ message: 'ID de mascota y tipo de examen son requeridos.' });
+app.get('/api/historias-clinicas', authMiddleware, authorize(['especialista', 'administrador']), async (req, res) => {
+    try {
+        const historias = await historias_clinicas.getAllWithDetails();
+        res.json(historias);
+    } catch (error) {
+        console.error('Error fetching all clinical histories:', error);
+        res.status(500).json({ message: 'Error interno del servidor.' });
+    }
+});
+
+app.get('/api/historias-clinicas/:id', authMiddleware, authorize(['especialista', 'administrador']), async (req, res) => {
+    const { id } = req.params;
+    try {
+        const historia = await historias_clinicas.findById(id);
+        if (!historia) {
+            return res.status(404).json({ message: 'Historia clínica no encontrada.' });
+        }
+        res.json(historia);
+    } catch (error) {
+        console.error('Error fetching clinical history:', error);
+        res.status(500).json({ message: 'Error interno del servidor.' });
+    }
+});
+
+app.post('/api/ordenes-examen', authMiddleware, authorize(['especialista', 'administrador', 'laboratorista']), async (req, res) => {
+    const { historiaClinicaId, tipoExamen, fecha_solicitud, estado, observaciones, resultados, fecha_realizacion } = req.body;
+    if (!historiaClinicaId || !tipoExamen) {
+        return res.status(400).json({ message: 'ID de historia clínica y tipo de examen son requeridos.' });
     }
     try {
-        const mascota = await mascotas.findById(mascotaId);
-        if (!mascota) {
-            return res.status(400).json({ message: 'Mascota no encontrada.' });
+        // Obtener información de la historia clínica
+        const historia = await historias_clinicas.findById(historiaClinicaId);
+        if (!historia) {
+            return res.status(400).json({ message: 'Historia clínica no encontrada.' });
         }
+        
         const ordenId = `oe-${generateUniqueCode()}`;
-        const ordenData = { id: ordenId, mascotaId, tipoExamen, fecha_solicitud: new Date().toISOString().split('T')[0], estado: 'pendiente', observaciones: observaciones || null, veterinarioId: req.user.id, clinicaId: req.user.clinicaId };
+        const ordenData = { 
+            id: ordenId, 
+            mascotaId: historia.mascotaId,
+            historiaClinicaId,
+            tipoExamen, 
+            fecha_solicitud: fecha_solicitud || new Date().toISOString().split('T')[0], 
+            estado: estado || 'pendiente', 
+            observaciones: observaciones || null,
+            resultados: resultados || null,
+            veterinarioId: req.user.id, 
+            clinicaId: req.user.clinicaId 
+        };
+        
         const nuevaOrden = await ordenes_examen.create(ordenData);
-        const historiaId = `hc-${generateUniqueCode()}`;
-        const historiaData = { id: historiaId, mascotaId, fecha: new Date().toISOString().split('T')[0], motivo_consulta: 'Solicitud de examen', diagnostico: `Se ordena examen: ${tipoExamen}`, tratamiento: 'Pendiente de resultados', observaciones: `Orden de examen ID: ${ordenId}`, veterinarioId: req.user.id, clinicaId: req.user.clinicaId };
-        await historias_clinicas.create(historiaData);
         res.status(201).json(nuevaOrden);
     } catch (error) {
         console.error('Error creating exam order:', error);
@@ -452,6 +497,72 @@ app.get('/api/ordenes-examen', authMiddleware, authorize(['laboratorista', 'espe
         res.json(listaOrdenes);
     } catch (error) {
         console.error('Error fetching exam orders:', error);
+        res.status(500).json({ message: 'Error interno del servidor.' });
+    }
+});
+
+app.get('/api/ordenes-examen/:id', authMiddleware, authorize(['laboratorista', 'especialista', 'administrador']), async (req, res) => {
+    const { id } = req.params;
+    try {
+        const orden = await ordenes_examen.findById(id);
+        if (!orden) {
+            return res.status(404).json({ message: 'Orden de examen no encontrada.' });
+        }
+        res.json(orden);
+    } catch (error) {
+        console.error('Error fetching exam order:', error);
+        res.status(500).json({ message: 'Error interno del servidor.' });
+    }
+});
+
+app.put('/api/ordenes-examen/:id', authMiddleware, authorize(['laboratorista', 'especialista', 'administrador']), async (req, res) => {
+    const { id } = req.params;
+    const { tipoExamen, fecha_solicitud, estado, fecha_realizacion, observaciones, resultados } = req.body;
+    
+    try {
+        const orden = await ordenes_examen.findById(id);
+        if (!orden) {
+            return res.status(404).json({ message: 'Orden de examen no encontrada.' });
+        }
+        
+        const laboratoristaId = (estado === 'completado' && req.user.roles.includes('laboratorista')) ? req.user.id : orden.laboratoristaId;
+        
+        const updateData = {
+            tipoExamen: tipoExamen || orden.tipoExamen,
+            fecha_solicitud: fecha_solicitud || orden.fecha_solicitud,
+            estado: estado || orden.estado,
+            fecha_realizacion: (estado === 'completado') ? (fecha_realizacion || new Date().toISOString().split('T')[0]) : fecha_realizacion,
+            observaciones,
+            resultados,
+            laboratoristaId
+        };
+        
+        await ordenes_examen.update(id, updateData);
+        const ordenActualizada = await ordenes_examen.findById(id);
+        res.json(ordenActualizada);
+    } catch (error) {
+        console.error('Error updating exam order:', error);
+        res.status(500).json({ message: 'Error interno del servidor.' });
+    }
+});
+
+app.delete('/api/ordenes-examen/:id', authMiddleware, authorize(['especialista', 'administrador']), async (req, res) => {
+    const { id } = req.params;
+    try {
+        const orden = await ordenes_examen.findById(id);
+        if (!orden) {
+            return res.status(404).json({ message: 'Orden de examen no encontrada.' });
+        }
+        
+        // Solo permitir eliminar órdenes pendientes
+        if (orden.estado !== 'pendiente') {
+            return res.status(400).json({ message: 'Solo se pueden eliminar órdenes pendientes.' });
+        }
+        
+        await ordenes_examen.delete(id);
+        res.json({ message: 'Orden de examen eliminada con éxito.' });
+    } catch (error) {
+        console.error('Error deleting exam order:', error);
         res.status(500).json({ message: 'Error interno del servidor.' });
     }
 });

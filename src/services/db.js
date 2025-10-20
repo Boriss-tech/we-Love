@@ -304,26 +304,48 @@ const historias_clinicas = {
     const query = 'SELECT * FROM historias_clinicas WHERE id = ?';
     const rows = await executeQuery(query, [id]);
     return rows[0] || null;
+  },
+  
+  getAllWithDetails: async () => {
+    const query = `
+      SELECT hc.*, m.nombre as mascota_nombre, m.especie, m.raza, 
+             c.nombre as cliente_nombre, c.apellido as cliente_apellido, c.cedula,
+             u.nombre as veterinario_nombre, u.apellido as veterinario_apellido
+      FROM historias_clinicas hc
+      LEFT JOIN mascotas m ON hc.mascotaId = m.id
+      LEFT JOIN clientes c ON m.clienteId = c.id
+      LEFT JOIN usuarios u ON hc.veterinarioId = u.id
+      ORDER BY hc.fecha DESC, hc.createdAt DESC
+    `;
+    return await executeQuery(query);
   }
 };
 
 const ordenes_examen = {
   create: async (ordenData) => {
-    const { id, mascotaId, tipoExamen, fecha_solicitud, estado, observaciones, veterinarioId, clinicaId } = ordenData;
-    const query = 'INSERT INTO ordenes_examen (id, mascotaId, tipoExamen, fecha_solicitud, estado, observaciones, veterinarioId, clinicaId) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
-    await executeQuery(query, [id, mascotaId, tipoExamen, fecha_solicitud, estado, observaciones, veterinarioId, clinicaId]);
+    const { id, mascotaId, historiaClinicaId, tipoExamen, fecha_solicitud, estado, observaciones, veterinarioId, clinicaId } = ordenData;
+    const query = 'INSERT INTO ordenes_examen (id, mascotaId, historiaClinicaId, tipoExamen, fecha_solicitud, estado, observaciones, veterinarioId, clinicaId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
+    await executeQuery(query, [id, mascotaId, historiaClinicaId, tipoExamen, fecha_solicitud, estado, observaciones, veterinarioId, clinicaId]);
     return ordenData;
   },
   
   getAll: async () => {
     const query = `
-      SELECT oe.*, m.nombre as mascota_nombre, c.nombre as cliente_nombre, c.apellido as cliente_apellido
+      SELECT oe.*, m.nombre as mascota_nombre, c.nombre as cliente_nombre, c.apellido as cliente_apellido,
+             hc.fecha as historia_fecha, hc.motivo_consulta, hc.diagnostico
       FROM ordenes_examen oe
       LEFT JOIN mascotas m ON oe.mascotaId = m.id
       LEFT JOIN clientes c ON m.clienteId = c.id
+      LEFT JOIN historias_clinicas hc ON oe.historiaClinicaId = hc.id
       ORDER BY oe.fecha_solicitud DESC
     `;
     return await executeQuery(query);
+  },
+  
+  update: async (id, ordenData) => {
+    const { tipoExamen, fecha_solicitud, estado, fecha_realizacion, observaciones, resultados, laboratoristaId } = ordenData;
+    const query = 'UPDATE ordenes_examen SET tipoExamen = ?, fecha_solicitud = ?, estado = ?, fecha_realizacion = ?, observaciones = ?, resultados = ?, laboratoristaId = ?, updatedAt = CURRENT_TIMESTAMP WHERE id = ?';
+    await executeQuery(query, [tipoExamen, fecha_solicitud, estado, fecha_realizacion, observaciones, resultados, laboratoristaId, id]);
   },
   
   updateResultados: async (id, resultados, laboratoristaId) => {
@@ -332,9 +354,22 @@ const ordenes_examen = {
   },
   
   findById: async (id) => {
-    const query = 'SELECT * FROM ordenes_examen WHERE id = ?';
+    const query = `
+      SELECT oe.*, m.nombre as mascota_nombre, c.nombre as cliente_nombre, c.apellido as cliente_apellido,
+             hc.fecha as historia_fecha, hc.motivo_consulta, hc.diagnostico
+      FROM ordenes_examen oe
+      LEFT JOIN mascotas m ON oe.mascotaId = m.id
+      LEFT JOIN clientes c ON m.clienteId = c.id
+      LEFT JOIN historias_clinicas hc ON oe.historiaClinicaId = hc.id
+      WHERE oe.id = ?
+    `;
     const rows = await executeQuery(query, [id]);
     return rows[0] || null;
+  },
+  
+  delete: async (id) => {
+    const query = 'DELETE FROM ordenes_examen WHERE id = ?';
+    await executeQuery(query, [id]);
   }
 };
 

@@ -31,8 +31,19 @@ const authMiddleware = async (req, res, next) => {
 // --- Middleware for Authorization ---
 const authorize = (roles) => {
     return (req, res, next) => {
-        if (!roles.includes(req.user.rol)) {
-            return res.status(403).json({ message: 'Forbidden: You do not have the required role.' });
+        // Verificar si el usuario tiene al menos uno de los roles requeridos
+        const userRoles = req.user.roles || [];
+        const hasRequiredRole = roles.some(role => userRoles.includes(role));
+        
+        console.log('=== DEBUG AUTORIZACIÓN ===');
+        console.log('Roles requeridos:', roles);
+        console.log('Usuario:', req.user.username);
+        console.log('Roles del usuario:', userRoles);
+        console.log('Tiene rol requerido:', hasRequiredRole);
+        console.log('========================');
+        
+        if (!hasRequiredRole) {
+            return res.status(403).json({ message: 'Acceso denegado: No tienes el rol requerido.' });
         }
         next();
     };
@@ -46,15 +57,29 @@ router.post('/login', async (req, res) => {
     try {
         const user = await usuarios.findByUsername(username);
         
-        if (user && user.password === password) { // In a real app, hash passwords!
-            // In a real app, you'd return a token (e.g., JWT)
-            res.json({ message: 'Login successful', userId: user.id, rol: user.rol });
+        if (user) {
+            const bcrypt = require('bcrypt');
+            const passwordMatch = await bcrypt.compare(password, user.password);
+            
+            if (passwordMatch) {
+                // Devolver información del usuario con roles
+                res.json({ 
+                    message: 'Login successful', 
+                    userId: user.id,
+                    roles: user.roles, // Array de roles del usuario
+                    nombre: user.nombre,
+                    apellido: user.apellido,
+                    username: user.username
+                });
+            } else {
+                res.status(401).json({ message: 'Credenciales inválidas' });
+            }
         } else {
-            res.status(401).json({ message: 'Invalid credentials' });
+            res.status(401).json({ message: 'Credenciales inválidas' });
         }
     } catch (error) {
         console.error('Login error:', error);
-        res.status(500).json({ message: 'Internal server error' });
+        res.status(500).json({ message: 'Error interno del servidor' });
     }
 });
 
@@ -91,7 +116,7 @@ router.post('/clientes', authMiddleware, authorize(['recepcionista']), async (re
     }
 });
 
-router.get('/clientes', authMiddleware, authorize(['recepcionista', 'especialista', 'directivo']), async (req, res) => {
+router.get('/clientes', authMiddleware, authorize(['recepcionista', 'especialista', 'administrador']), async (req, res) => {
     try {
         const listaClientes = await clientes.getAll();
         res.json(listaClientes);
@@ -101,7 +126,7 @@ router.get('/clientes', authMiddleware, authorize(['recepcionista', 'especialist
     }
 });
 
-router.get('/clientes/:cedula', authMiddleware, authorize(['recepcionista', 'especialista', 'directivo']), async (req, res) => {
+router.get('/clientes/:cedula', authMiddleware, authorize(['recepcionista', 'especialista', 'administrador']), async (req, res) => {
     const { cedula } = req.params;
     console.log(`Buscando cliente con cédula: '${cedula}'`); // Log para debugging
     try {
@@ -157,7 +182,7 @@ router.post('/mascotas', authMiddleware, authorize(['recepcionista']), async (re
     }
 });
 
-router.get('/mascotas', authMiddleware, authorize(['recepcionista', 'especialista', 'directivo']), async (req, res) => {
+router.get('/mascotas', authMiddleware, authorize(['recepcionista', 'especialista', 'administrador']), async (req, res) => {
     try {
         const listaMascotas = await mascotas.getAll();
         res.json(listaMascotas);
@@ -169,8 +194,8 @@ router.get('/mascotas', authMiddleware, authorize(['recepcionista', 'especialist
 
 
 // --- Clinical History Management ---
-router.post('/historias-clinicas', authMiddleware, authorize(['especialista']), async (req, res) => {
-    const { mascotaId, motivo_consulta, diagnostico, tratamiento, observaciones } = req.body;
+router.post('/historias-clinicas', authMiddleware, authorize(['especialista', 'administrador']), async (req, res) => {
+    const { mascotaId, fecha, motivo_consulta, diagnostico, tratamiento, observaciones } = req.body;
     if (!mascotaId) {
         return res.status(400).json({ message: 'ID de mascota es requerido.' });
     }
@@ -186,7 +211,7 @@ router.post('/historias-clinicas', authMiddleware, authorize(['especialista']), 
         const historiaData = {
             id: historiaId,
             mascotaId,
-            fecha: new Date().toISOString().split('T')[0], // YYYY-MM-DD
+            fecha: fecha || new Date().toISOString().split('T')[0], // Usar fecha del frontend o fecha actual
             motivo_consulta: motivo_consulta || null,
             diagnostico: diagnostico || null,
             tratamiento: tratamiento || null,
@@ -203,7 +228,7 @@ router.post('/historias-clinicas', authMiddleware, authorize(['especialista']), 
     }
 });
 
-router.put('/historias-clinicas/:hc_id', authMiddleware, authorize(['especialista']), async (req, res) => {
+router.put('/historias-clinicas/:hc_id', authMiddleware, authorize(['especialista', 'administrador']), async (req, res) => {
     const { hc_id } = req.params;
     const { motivo_consulta, diagnostico, tratamiento, observaciones } = req.body;
 
@@ -230,7 +255,7 @@ router.put('/historias-clinicas/:hc_id', authMiddleware, authorize(['especialist
 });
 
 // Nueva ruta para obtener historias clínicas de una mascota
-router.get('/historias-clinicas/mascota/:mascotaId', authMiddleware, authorize(['especialista', 'directivo']), async (req, res) => {
+router.get('/historias-clinicas/mascota/:mascotaId', authMiddleware, authorize(['especialista', 'administrador']), async (req, res) => {
     const { mascotaId } = req.params;
     
     try {
@@ -238,6 +263,17 @@ router.get('/historias-clinicas/mascota/:mascotaId', authMiddleware, authorize([
         res.json(historias);
     } catch (error) {
         console.error('Error fetching clinical histories:', error);
+        res.status(500).json({ message: 'Error interno del servidor.' });
+    }
+});
+
+// Nueva ruta para obtener todas las historias clínicas con información completa
+router.get('/historias-clinicas', authMiddleware, authorize(['especialista', 'administrador']), async (req, res) => {
+    try {
+        const historias = await historias_clinicas.getAllWithDetails();
+        res.json(historias);
+    } catch (error) {
+        console.error('Error fetching all clinical histories:', error);
         res.status(500).json({ message: 'Error interno del servidor.' });
     }
 });
@@ -292,7 +328,7 @@ router.post('/ordenes-examen', authMiddleware, authorize(['especialista']), asyn
     }
 });
 
-router.get('/ordenes-examen', authMiddleware, authorize(['laboratorista', 'especialista', 'directivo']), async (req, res) => {
+router.get('/ordenes-examen', authMiddleware, authorize(['laboratorista', 'especialista', 'administrador']), async (req, res) => {
     try {
         const listaOrdenes = await ordenes_examen.getAll();
         res.json(listaOrdenes);

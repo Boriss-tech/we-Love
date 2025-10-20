@@ -1,0 +1,145 @@
+--- INICIANDO SERVIDOR CON CÓDIGO ACTUALIZADO (VERSIÓN COMBINADA) ---
+[dotenv@17.2.2] injecting env (4) from .env -- tip: ⚙️  suppress all logs with { quiet: true }
+Server is running on http://localhost:3000
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'recepcionista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+Buscando cliente con cédula: '14579503-6'
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'recepcionista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+Buscando cliente con cédula: '14579503-6'
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'laboratorista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador', 'laboratorista' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'laboratorista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'laboratorista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'recepcionista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+Buscando cliente con cédula: '14579503-6'
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'laboratorista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'laboratorista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'recepcionista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+Buscando cliente con cédula: '14579503-6'
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'laboratorista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'laboratorista', 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
+=== DEBUG AUTORIZACIÓN SERVER.JS ===
+Roles requeridos: [ 'especialista', 'administrador' ]
+Usuario: bmiranda
+Roles del usuario: [ 'recepcionista', 'administrador' ]
+Tiene rol requerido: true
+===================================
