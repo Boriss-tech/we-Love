@@ -104,9 +104,8 @@ class NavController {
                 ordenesExamenController.init();
                 break;
             case 'reportes':
-                const directivoView = new DirectivoView();
-                const directivoController = new DirectivoController(directivoView);
-                directivoController.init();
+                this.contentContainer.innerHTML = ReportesView.render();
+                ReportesController.init();
                 break;
             case 'usuarios':
                 const gestionUsuariosView = new GestionUsuariosView();
@@ -119,7 +118,102 @@ class NavController {
                 gestionRolesController.init();
                 break;
             case 'dashboard':
-                this.contentContainer.innerHTML = '<h2>Dashboard</h2><p>Bienvenido al panel de control.</p>';
+                const user = this.authService.getUser();
+                const roles = user.roles ? user.roles.join(', ') : 'Sin rol';
+                this.contentContainer.innerHTML = `
+                    <div class="container-fluid py-4">
+                        <div class="row">
+                            <div class="col-12">
+                                <h2 class="mb-4">
+                                    <i class="fas fa-home me-2"></i>Bienvenido al Sistema WeLove
+                                </h2>
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Hola, ${user.nombre} ${user.apellido}</h5>
+                                        <p class="card-text">
+                                            <strong>Roles:</strong> ${roles}<br>
+                                            <strong>Usuario:</strong> ${user.username}
+                                        </p>
+                                        <hr>
+                                        <h6>Accesos rápidos:</h6>
+                                        <div class="row mt-3" id="dashboard-shortcuts">
+                                            ${this.authService.hasRole('recepcionista') || this.authService.hasRole('administrador') ? `
+                                            <div class="col-md-3 mb-3">
+                                                <a href="#" data-view="clientes" class="text-decoration-none shortcut-link">
+                                                    <div class="card text-center bg-primary text-white">
+                                                        <div class="card-body">
+                                                            <i class="fas fa-users fa-3x mb-2"></i>
+                                                            <h6>Gestionar Clientes</h6>
+                                                        </div>
+                                                    </div>
+                                                </a>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <a href="#" data-view="mascotas" class="text-decoration-none shortcut-link">
+                                                    <div class="card text-center bg-success text-white">
+                                                        <div class="card-body">
+                                                            <i class="fas fa-paw fa-3x mb-2"></i>
+                                                            <h6>Gestionar Mascotas</h6>
+                                                        </div>
+                                                    </div>
+                                                </a>
+                                            </div>
+                                            ` : ''}
+                                            ${this.authService.hasRole('especialista') || this.authService.hasRole('administrador') ? `
+                                            <div class="col-md-3 mb-3">
+                                                <a href="#" data-view="historias" class="text-decoration-none shortcut-link">
+                                                    <div class="card text-center bg-info text-white">
+                                                        <div class="card-body">
+                                                            <i class="fas fa-file-medical-alt fa-3x mb-2"></i>
+                                                            <h6>Historias Clínicas</h6>
+                                                        </div>
+                                                    </div>
+                                                </a>
+                                            </div>
+                                            ` : ''}
+                                            ${this.authService.hasRole('laboratorista') || this.authService.hasRole('administrador') ? `
+                                            <div class="col-md-3 mb-3">
+                                                <a href="#" data-view="examenes" class="text-decoration-none shortcut-link">
+                                                    <div class="card text-center bg-warning text-white">
+                                                        <div class="card-body">
+                                                            <i class="fas fa-vials fa-3x mb-2"></i>
+                                                            <h6>Órdenes de Examen</h6>
+                                                        </div>
+                                                    </div>
+                                                </a>
+                                            </div>
+                                            ` : ''}
+                                            ${this.authService.hasRole('administrador') ? `
+                                            <div class="col-md-3 mb-3">
+                                                <a href="#" data-view="reportes" class="text-decoration-none shortcut-link">
+                                                    <div class="card text-center bg-danger text-white">
+                                                        <div class="card-body">
+                                                            <i class="fas fa-chart-line fa-3x mb-2"></i>
+                                                            <h6>Reportes</h6>
+                                                        </div>
+                                                    </div>
+                                                </a>
+                                            </div>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Agregar event listeners a los accesos rápidos
+                setTimeout(() => {
+                    const shortcuts = document.querySelectorAll('.shortcut-link');
+                    shortcuts.forEach(link => {
+                        link.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            const view = link.getAttribute('data-view');
+                            this.route(view);
+                        });
+                    });
+                }, 100);
                 break;
             default:
                 this.contentContainer.innerHTML = '<h2>Página no encontrada</h2>';

@@ -650,6 +650,279 @@ app.delete('/api/roles/:id', authMiddleware, authorize(['administrador']), async
     }
 });
 
+// ==============================================
+// ENDPOINTS DE REPORTES
+// ==============================================
+
+// --- Dashboard Ejecutivo ---
+app.get('/api/reportes/dashboard-ejecutivo', authMiddleware, authorize(['administrador']), async (req, res) => {
+    try {
+        const { fechaInicio, fechaFin } = req.query;
+        const clinicaId = req.user.clinicaId;
+        
+        // KPIs principales
+        const totalClientes = await executeQuery(
+            'SELECT COUNT(*) as total FROM clientes WHERE clinicaId = ?',
+            [clinicaId]
+        );
+        
+        const totalMascotas = await executeQuery(
+            'SELECT COUNT(*) as total FROM mascotas WHERE clinicaId = ?',
+            [clinicaId]
+        );
+        
+        const totalUsuarios = await executeQuery(
+            'SELECT COUNT(*) as total FROM usuarios WHERE clinicaId = ?',
+            [clinicaId]
+        );
+        
+        // Historias clínicas del período
+        let historiasQuery = 'SELECT COUNT(*) as total FROM historias_clinicas WHERE clinicaId = ?';
+        let historiasParams = [clinicaId];
+        if (fechaInicio && fechaFin) {
+            historiasQuery += ' AND fecha BETWEEN ? AND ?';
+            historiasParams.push(fechaInicio, fechaFin);
+        }
+        const historiasClinicas = await executeQuery(historiasQuery, historiasParams);
+        
+        // Órdenes de examen del período
+        let ordenesQuery = 'SELECT COUNT(*) as total, estado FROM ordenes_examen WHERE clinicaId = ?';
+        let ordenesParams = [clinicaId];
+        if (fechaInicio && fechaFin) {
+            ordenesQuery += ' AND fecha_solicitud BETWEEN ? AND ?';
+            ordenesParams.push(fechaInicio, fechaFin);
+        }
+        ordenesQuery += ' GROUP BY estado';
+        const ordenesPorEstado = await executeQuery(ordenesQuery, ordenesParams);
+        
+        // Distribución de mascotas por especie
+        const mascotasPorEspecie = await executeQuery(
+            'SELECT especie, COUNT(*) as total FROM mascotas WHERE clinicaId = ? GROUP BY especie ORDER BY total DESC',
+            [clinicaId]
+        );
+        
+        // Actividad reciente (últimos 30 días)
+        const actividadReciente = await executeQuery(`
+            SELECT DATE(fecha) as fecha, COUNT(*) as total 
+            FROM historias_clinicas 
+            WHERE clinicaId = ? AND fecha >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+            GROUP BY DATE(fecha)
+            ORDER BY fecha DESC
+        `, [clinicaId]);
+        
+        // Top 5 veterinarios más activos
+        const veterinariosActivos = await executeQuery(`
+            SELECT u.nombre, u.apellido, COUNT(hc.id) as total_historias
+            FROM usuarios u
+            INNER JOIN historias_clinicas hc ON u.id = hc.veterinarioId
+            WHERE u.clinicaId = ?
+            GROUP BY u.id, u.nombre, u.apellido
+            ORDER BY total_historias DESC
+            LIMIT 5
+        `, [clinicaId]);
+        
+        res.json({
+            kpis: {
+                totalClientes: totalClientes[0].total,
+                totalMascotas: totalMascotas[0].total,
+                totalUsuarios: totalUsuarios[0].total,
+                historiasClinicas: historiasClinicas[0].total
+            },
+            ordenesPorEstado: ordenesPorEstado,
+            mascotasPorEspecie: mascotasPorEspecie,
+            actividadReciente: actividadReciente,
+            veterinariosActivos: veterinariosActivos
+        });
+    } catch (error) {
+        console.error('Error fetching dashboard ejecutivo:', error);
+        res.status(500).json({ message: 'Error interno del servidor.' });
+    }
+});
+
+// --- Reporte de Órdenes de Examen ---
+app.get('/api/reportes/ordenes-examen', authMiddleware, authorize(['especialista', 'laboratorista', 'administrador']), async (req, res) => {
+    try {
+        const { fechaInicio, fechaFin, estado, tipoExamen, veterinarioId } = req.query;
+        const clinicaId = req.user.clinicaId;
+        
+        let query = `
+            SELECT 
+                oe.id,
+                oe.tipoExamen,
+                oe.fecha_solicitud,
+                oe.fecha_realizacion,
+                oe.estado,
+                oe.observaciones,
+                oe.resultados,
+                m.nombre as mascota_nombre,
+                m.especie as mascota_especie,
+                c.nombre as cliente_nombre,
+                c.apellido as cliente_apellido,
+                uv.nombre as veterinario_nombre,
+                uv.apellido as veterinario_apellido,
+                ul.nombre as laboratorista_nombre,
+                ul.apellido as laboratorista_apellido,
+                DATEDIFF(oe.fecha_realizacion, oe.fecha_solicitud) as dias_procesamiento
+            FROM ordenes_examen oe
+            LEFT JOIN mascotas m ON oe.mascotaId = m.id
+            LEFT JOIN clientes c ON m.clienteId = c.id
+            LEFT JOIN usuarios uv ON oe.veterinarioId = uv.id
+            LEFT JOIN usuarios ul ON oe.laboratoristaId = ul.id
+            WHERE oe.clinicaId = ?
+        `;
+        
+        const params = [clinicaId];
+        
+        if (fechaInicio && fechaFin) {
+            query += ' AND oe.fecha_solicitud BETWEEN ? AND ?';
+            params.push(fechaInicio, fechaFin);
+        }
+        
+        if (estado) {
+            query += ' AND oe.estado = ?';
+            params.push(estado);
+        }
+        
+        if (tipoExamen) {
+            query += ' AND oe.tipoExamen LIKE ?';
+            params.push(`%${tipoExamen}%`);
+        }
+        
+        if (veterinarioId) {
+            query += ' AND oe.veterinarioId = ?';
+            params.push(veterinarioId);
+        }
+        
+        query += ' ORDER BY oe.fecha_solicitud DESC';
+        
+        const ordenes = await executeQuery(query, params);
+        
+        // Estadísticas adicionales
+        const estadisticas = await executeQuery(`
+            SELECT 
+                COUNT(*) as total,
+                SUM(CASE WHEN estado = 'pendiente' THEN 1 ELSE 0 END) as pendientes,
+                SUM(CASE WHEN estado = 'en_proceso' THEN 1 ELSE 0 END) as en_proceso,
+                SUM(CASE WHEN estado = 'completado' THEN 1 ELSE 0 END) as completadas,
+                SUM(CASE WHEN estado = 'cancelado' THEN 1 ELSE 0 END) as canceladas,
+                AVG(CASE WHEN fecha_realizacion IS NOT NULL 
+                    THEN DATEDIFF(fecha_realizacion, fecha_solicitud) 
+                    ELSE NULL END) as promedio_dias_procesamiento
+            FROM ordenes_examen
+            WHERE clinicaId = ?
+            ${fechaInicio && fechaFin ? 'AND fecha_solicitud BETWEEN ? AND ?' : ''}
+        `, fechaInicio && fechaFin ? [clinicaId, fechaInicio, fechaFin] : [clinicaId]);
+        
+        // Órdenes por tipo de examen
+        const ordenesPorTipo = await executeQuery(`
+            SELECT tipoExamen, COUNT(*) as total
+            FROM ordenes_examen
+            WHERE clinicaId = ?
+            ${fechaInicio && fechaFin ? 'AND fecha_solicitud BETWEEN ? AND ?' : ''}
+            GROUP BY tipoExamen
+            ORDER BY total DESC
+        `, fechaInicio && fechaFin ? [clinicaId, fechaInicio, fechaFin] : [clinicaId]);
+        
+        res.json({
+            ordenes: ordenes,
+            estadisticas: estadisticas[0],
+            ordenesPorTipo: ordenesPorTipo
+        });
+    } catch (error) {
+        console.error('Error fetching reporte ordenes examen:', error);
+        res.status(500).json({ message: 'Error interno del servidor.' });
+    }
+});
+
+// --- Historial Médico Completo de Mascota ---
+app.get('/api/reportes/historial-mascota/:mascotaId', authMiddleware, authorize(['especialista', 'administrador']), async (req, res) => {
+    try {
+        const { mascotaId } = req.params;
+        
+        // Información de la mascota
+        const mascota = await executeQuery(`
+            SELECT 
+                m.*,
+                c.nombre as cliente_nombre,
+                c.apellido as cliente_apellido,
+                c.cedula as cliente_cedula,
+                c.telefono as cliente_telefono,
+                c.email as cliente_email,
+                c.direccion as cliente_direccion
+            FROM mascotas m
+            LEFT JOIN clientes c ON m.clienteId = c.id
+            WHERE m.id = ?
+        `, [mascotaId]);
+        
+        if (mascota.length === 0) {
+            return res.status(404).json({ message: 'Mascota no encontrada.' });
+        }
+        
+        // Historias clínicas completas
+        const historias = await executeQuery(`
+            SELECT 
+                hc.*,
+                u.nombre as veterinario_nombre,
+                u.apellido as veterinario_apellido
+            FROM historias_clinicas hc
+            LEFT JOIN usuarios u ON hc.veterinarioId = u.id
+            WHERE hc.mascotaId = ?
+            ORDER BY hc.fecha DESC
+        `, [mascotaId]);
+        
+        // Órdenes de examen con resultados
+        const ordenes = await executeQuery(`
+            SELECT 
+                oe.*,
+                hc.fecha as historia_fecha,
+                hc.motivo_consulta,
+                uv.nombre as veterinario_nombre,
+                uv.apellido as veterinario_apellido,
+                ul.nombre as laboratorista_nombre,
+                ul.apellido as laboratorista_apellido
+            FROM ordenes_examen oe
+            LEFT JOIN historias_clinicas hc ON oe.historiaClinicaId = hc.id
+            LEFT JOIN usuarios uv ON oe.veterinarioId = uv.id
+            LEFT JOIN usuarios ul ON oe.laboratoristaId = ul.id
+            WHERE oe.mascotaId = ?
+            ORDER BY oe.fecha_solicitud DESC
+        `, [mascotaId]);
+        
+        // Estadísticas del historial
+        const estadisticas = await executeQuery(`
+            SELECT 
+                COUNT(DISTINCT hc.id) as total_consultas,
+                COUNT(DISTINCT oe.id) as total_examenes,
+                MIN(hc.fecha) as primera_consulta,
+                MAX(hc.fecha) as ultima_consulta
+            FROM historias_clinicas hc
+            LEFT JOIN ordenes_examen oe ON hc.mascotaId = oe.mascotaId
+            WHERE hc.mascotaId = ?
+        `, [mascotaId]);
+        
+        // Diagnósticos más frecuentes
+        const diagnosticosFrecuentes = await executeQuery(`
+            SELECT diagnostico, COUNT(*) as frecuencia
+            FROM historias_clinicas
+            WHERE mascotaId = ? AND diagnostico IS NOT NULL AND diagnostico != ''
+            GROUP BY diagnostico
+            ORDER BY frecuencia DESC
+            LIMIT 5
+        `, [mascotaId]);
+        
+        res.json({
+            mascota: mascota[0],
+            historias: historias,
+            ordenes: ordenes,
+            estadisticas: estadisticas[0],
+            diagnosticosFrecuentes: diagnosticosFrecuentes
+        });
+    } catch (error) {
+        console.error('Error fetching historial mascota:', error);
+        res.status(500).json({ message: 'Error interno del servidor.' });
+    }
+});
+
 // Catch-all for the root URL to serve the index.html
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
